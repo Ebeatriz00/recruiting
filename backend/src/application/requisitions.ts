@@ -71,7 +71,7 @@ export async function getRequisition({ db }: Deps, id: string) {
       candidates: { orderBy: asc(candidates.appliedAt) },
     },
   })
-  if (!requisition) throw new NotFoundError('Requisition')
+  if (!requisition) throw new NotFoundError('la vacante')
 
   const { number, costCenter, requester, ...rest } = requisition
   return {
@@ -92,7 +92,7 @@ export async function createRequisition(deps: Deps, actor: Actor, input: NewRequ
   const costCenter = await deps.db.query.costCenters.findFirst({
     where: eq(costCenters.id, input.costCenterId),
   })
-  if (!costCenter) throw new NotFoundError('Cost center')
+  if (!costCenter) throw new NotFoundError('el centro de costo')
 
   const [row] = await deps.db
     .insert(requisitions)
@@ -111,7 +111,7 @@ export async function decideRequisition(
     where: eq(requisitions.id, id),
     with: { costCenter: true },
   })
-  if (!requisition) throw new NotFoundError('Requisition')
+  if (!requisition) throw new NotFoundError('la vacante')
 
   const status = decide(requisition, requisition.costCenter, actor, input.approve, input.note)
   const [updated] = await deps.db
@@ -124,7 +124,7 @@ export async function decideRequisition(
     })
     .where(and(eq(requisitions.id, id), eq(requisitions.status, 'pending_approval')))
     .returning({ id: requisitions.id })
-  if (!updated) throw new ConflictError('The requisition was decided by someone else.')
+  if (!updated) throw new ConflictError('Alguien más ya decidió esta vacante.')
 
   return getRequisition(deps, id)
 }

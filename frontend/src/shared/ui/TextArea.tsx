@@ -1,5 +1,7 @@
 import { useId, type TextareaHTMLAttributes } from 'react'
 import { cn } from './cn'
+import { fieldControl, fieldLabel } from './field'
+import { FieldError } from './FieldError'
 
 type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label: string
@@ -8,23 +10,22 @@ type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
 
 export function TextArea({ label, error, className, ...props }: TextAreaProps) {
   const id = useId()
+  const errorId = `${id}-error`
 
   return (
-    <div className={cn('flex flex-col gap-1', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-slate-700">
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <label htmlFor={id} className={fieldLabel}>
         {label}
       </label>
       <textarea
         id={id}
         rows={4}
         aria-invalid={!!error}
-        className={cn(
-          'rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500',
-          error ? 'border-red-400' : 'border-slate-300',
-        )}
+        aria-describedby={error ? errorId : undefined}
+        className={fieldControl(error)}
         {...props}
       />
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      <FieldError id={errorId} error={error} />
     </div>
   )
 }

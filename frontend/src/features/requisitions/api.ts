@@ -34,10 +34,11 @@ export const useCostCenters = () =>
     staleTime: Infinity,
   })
 
-const useRequisitionMutation = <T, R>(mutationFn: (input: T) => Promise<R>) => {
+const useRequisitionMutation = <T, R>(mutationFn: (input: T) => Promise<R>, success: string) => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn,
+    meta: { success },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['requisitions'] }),
   })
 }
@@ -45,22 +46,34 @@ const useRequisitionMutation = <T, R>(mutationFn: (input: T) => Promise<R>) => {
 const post = <R>(path: string, body?: unknown) => http<R>(path, { method: 'POST', body })
 
 export const useCreateRequisition = () =>
-  useRequisitionMutation((input: NewRequisition) => post<Requisition>('/api/requisitions', input))
+  useRequisitionMutation(
+    (input: NewRequisition) => post<Requisition>('/api/requisitions', input),
+    'Vacante enviada a aprobación',
+  )
 
 export const useDecide = (id: string) =>
-  useRequisitionMutation((input: { approve: boolean; note?: string }) =>
-    post<Requisition>(`/api/requisitions/${id}/decision`, input),
+  useRequisitionMutation(
+    (input: { approve: boolean; note?: string }) =>
+      post<Requisition>(`/api/requisitions/${id}/decision`, input),
+    'Decisión registrada',
   )
 
 export const useAddCandidate = (requisitionId: string) =>
-  useRequisitionMutation((input: NewCandidate) =>
-    post<Candidate>(`/api/requisitions/${requisitionId}/candidates`, input),
+  useRequisitionMutation(
+    (input: NewCandidate) =>
+      post<Candidate>(`/api/requisitions/${requisitionId}/candidates`, input),
+    'Postulante agregado',
   )
 
 export const useAdvance = () =>
-  useRequisitionMutation((id: string) => post<Candidate>(`/api/candidates/${id}/advance`))
+  useRequisitionMutation(
+    (id: string) => post<Candidate>(`/api/candidates/${id}/advance`),
+    'Postulante movido',
+  )
 
 export const useRejectCandidate = () =>
-  useRequisitionMutation(({ id, reason }: { id: string; reason: string }) =>
-    post<Candidate>(`/api/candidates/${id}/reject`, { reason }),
+  useRequisitionMutation(
+    ({ id, reason }: { id: string; reason: string }) =>
+      post<Candidate>(`/api/candidates/${id}/reject`, { reason }),
+    'Postulante descartado',
   )

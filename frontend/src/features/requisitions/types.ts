@@ -24,11 +24,13 @@ export type Candidate = {
   stage: Stage
   rejectionReason: string | null
   appliedAt: string
+  stageChangedAt: string
 }
 
 export type Requisition = Omit<RequisitionSummary, 'costCenter' | 'activeCandidates'> & {
   justification: string
   decisionNote: string | null
+  decidedAt: string | null
   costCenter: { id: string; name: string; approverId: string; approverName: string }
   requestedByName: string
   candidates: Candidate[]

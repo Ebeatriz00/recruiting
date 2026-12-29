@@ -1,62 +1,121 @@
-import { pipelineStages, stageLabels } from '../requisitions/labels'
-import type { Candidate } from '../requisitions/types'
+import { useState } from 'react'
+import { useMediaQuery } from '../../shared/motion/useMediaQuery'
+import { Alert } from '../../shared/ui/Alert'
+import { cn } from '../../shared/ui/cn'
+import { SegmentedFilter } from '../../shared/ui/SegmentedFilter'
+import { useAdvance } from '../requisitions/api'
+import { stageLabels } from '../requisitions/labels'
+import type { Candidate, Requisition, Stage } from '../requisitions/types'
 import { CandidateCard } from './CandidateCard'
-
-function ClosedList({ title, candidates }: { title: string; candidates: Candidate[] }) {
-  if (candidates.length === 0) return null
-  return (
-    <details className="text-sm">
-      <summary className="cursor-pointer font-medium">
-        {title} ({candidates.length})
-      </summary>
-      <ul className="mt-2 flex flex-col gap-1 text-slate-600">
-        {candidates.map((c) => (
-          <li key={c.id}>
-            {c.fullName}
-            {c.rejectionReason && <span className="text-slate-500"> · {c.rejectionReason}</span>}
-          </li>
-        ))}
-      </ul>
-    </details>
-  )
-}
+import { DropZone } from './DropZone'
+import { LastSeatDialog } from './LastSeatDialog'
+import { canAdvance, lanes, nextStage } from './pipeline'
+import { RejectDialog } from './RejectDialog'
+import { RejectedList } from './RejectedList'
+import { SeatsLane } from './SeatsLane'
 
 export function CandidateBoard({
-  candidates,
+  requisition,
   canManage,
 }: {
-  candidates: Candidate[]
+  requisition: Requisition
   canManage: boolean
 }) {
+  const { candidates, salaryMax, headcount, status } = requisition
+  const stages: Stage[] = status === 'filled' ? ['hired'] : [...lanes, 'hired']
+  const wide = useMediaQuery('(min-width: 80rem)')
+  const advance = useAdvance()
+  const [dragged, setDragged] = useState<Candidate | null>(null)
+  const [rejecting, setRejecting] = useState<Candidate | null>(null)
+  const [closing, setClosing] = useState<Candidate | null>(null)
+  const [visible, setVisible] = useState<Stage>('applied')
+
+  const inStage = (stage: Stage) => candidates.filter((candidate) => candidate.stage === stage)
+  const hired = inStage('hired')
+  const active = lanes.flatMap(inStage)
+
+  const move = (candidate: Candidate) => {
+    if (candidate.stage === 'offer' && hired.length + 1 >= headcount) setClosing(candidate)
+    else advance.mutate(candidate.id)
+  }
+
+  const actions = canManage
+    ? {
+        movingId: advance.isPending ? advance.variables : undefined,
+        onAdvance: move,
+        onReject: setRejecting,
+        onDrag: setDragged,
+      }
+    : undefined
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {pipelineStages.map((stage) => {
-          const items = candidates.filter((c) => c.stage === stage)
+    <section>
+      {advance.error && (
+        <div className="mb-4">
+          <Alert>{advance.error.message}</Alert>
+        </div>
+      )}
+      {!wide && stages.length > 1 && (
+        <div className="-mx-4 mb-4 overflow-x-auto px-4">
+          <SegmentedFilter
+            label="Etapa"
+            value={visible}
+            options={stages.map((stage) => ({
+              value: stage,
+              label: stageLabels[stage],
+              count: inStage(stage).length,
+            }))}
+            onChange={setVisible}
+          />
+        </div>
+      )}
+      <div className={cn('grid items-stretch gap-3', stages.length > 1 && 'xl:grid-cols-5')}>
+        {(wide || stages.length === 1 ? stages : [visible]).map((stage) => {
+          const accepts =
+            !!dragged && nextStage(dragged.stage) === stage && canAdvance(dragged, salaryMax)
           return (
-            <section
+            <DropZone
               key={stage}
-              aria-label={stageLabels[stage]}
-              className="rounded-xl bg-slate-100 p-3"
+              label={stageLabels[stage]}
+              accepts={accepts}
+              dimmed={!!dragged && !accepts && dragged.stage !== stage}
+              onDrop={() => dragged && move(dragged)}
+              className={stage === 'hired' ? 'bg-accent-50' : 'bg-brand-50'}
             >
-              <h3 className="mb-3 font-semibold">
-                {stageLabels[stage]}{' '}
-                <span className="text-sm font-normal text-slate-500">({items.length})</span>
-              </h3>
-              <ul className="flex flex-col gap-2">
-                {items.map((candidate) => (
-                  <CandidateCard key={candidate.id} candidate={candidate} canManage={canManage} />
-                ))}
-              </ul>
-            </section>
+              {stage === 'hired' ? (
+                <SeatsLane hired={hired} headcount={headcount} />
+              ) : (
+                <>
+                  <h3 className="px-1 pb-3 font-bold">
+                    {stageLabels[stage]}{' '}
+                    <span className="font-normal">{inStage(stage).length}</span>
+                  </h3>
+                  <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                    {inStage(stage).map((candidate) => (
+                      <CandidateCard
+                        key={candidate.id}
+                        candidate={candidate}
+                        salaryMax={salaryMax}
+                        actions={actions}
+                      />
+                    ))}
+                  </ul>
+                </>
+              )}
+            </DropZone>
           )
         })}
       </div>
-      <ClosedList title="Contratados" candidates={candidates.filter((c) => c.stage === 'hired')} />
-      <ClosedList
-        title="Descartados"
-        candidates={candidates.filter((c) => c.stage === 'rejected')}
-      />
-    </div>
+      <RejectedList candidates={inStage('rejected')} />
+      {rejecting && <RejectDialog candidate={rejecting} onClose={() => setRejecting(null)} />}
+      {closing && (
+        <LastSeatDialog
+          candidate={closing}
+          remaining={active.length - 1}
+          onConfirm={() => advance.mutate(closing.id)}
+          onClose={() => setClosing(null)}
+        />
+      )}
+    </section>
   )
 }

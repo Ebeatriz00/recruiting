@@ -15,6 +15,21 @@ El equipo de reclutamiento pide vacantes, y cada una la aprueba el responsable d
 
 Contraseña: `Demo123!`
 
+## Experiencia
+
+![Tablero de una vacante con un postulante en movimiento](docs/screenshots/board.png)
+
+- **Sillas por ocupar:** cada puesto aprobado es una silla. Al contratar, la persona se sienta en ella, y antes de ocupar la última se avisa a cuántos postulantes se descartará.
+- **Tablero que solo avanza:** al arrastrar a un postulante se ilumina la única etapa que lo puede recibir. También hay botones, y en pantallas chicas se ve una etapa a la vez.
+- **Sueldo frente al máximo:** cada tarjeta muestra la pretensión contra el tope aprobado. Si lo supera, el paso a oferta queda bloqueado y se ve por cuánto.
+- **Camino de la vacante:** pedido, aprobación, selección y cierre, con quién decide y cuándo se decidió.
+- **Costo antes de pedir:** el formulario calcula el máximo mensual y muestra quién aprobará.
+- **Buscador global** con `Ctrl K`.
+
+![Vacantes por aprobar con su costo y justificación](docs/screenshots/approvals.png)
+
+<img src="docs/screenshots/board-mobile.png" alt="Tablero de postulantes en el celular" width="280">
+
 ## Reglas de negocio
 
 - **Vacantes:** toda vacante nace "por aprobar". Solo puede decidir el aprobador de su centro de costo (u otro administrador), y para rechazar hay que dejar un comentario.

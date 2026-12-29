@@ -130,7 +130,7 @@ describe('candidate pipeline', () => {
       .set('Authorization', recruiter)
       .expect(422)
 
-    expect(response.body.detail).toContain('approved maximum')
+    expect(response.body.detail).toContain('máximo aprobado')
   })
 
   it('fills the requisition on the last hire and closes the remaining candidates', async () => {
@@ -149,7 +149,7 @@ describe('candidate pipeline', () => {
       detail.body.candidates.find((c: { id: string }) => c.id === second.body.id),
     ).toMatchObject({
       stage: 'rejected',
-      rejectionReason: 'The requisition was filled.',
+      rejectionReason: 'La vacante se cubrió.',
     })
     await ctx.api
       .post(`/api/candidates/${second.body.id}/advance`)

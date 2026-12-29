@@ -1,76 +1,84 @@
-import { useState } from 'react'
-import { formatMoney } from '../../shared/format/format'
-import { Alert } from '../../shared/ui/Alert'
+import { X } from 'lucide-react'
 import { Button } from '../../shared/ui/Button'
-import { Modal } from '../../shared/ui/Modal'
-import { TextArea } from '../../shared/ui/TextArea'
-import { useAdvance, useRejectCandidate } from '../requisitions/api'
-import { pipelineStages, sourceLabels, stageLabels } from '../requisitions/labels'
+import { cn } from '../../shared/ui/cn'
+import { Avatar } from '../requisitions/components/Avatar'
+import { sourceLabels, stageLabels } from '../requisitions/labels'
 import type { Candidate } from '../requisitions/types'
+import { canAdvance, daysInStage, nextStage } from './pipeline'
+import { SalaryGauge } from './SalaryGauge'
 
-const nextLabel = (candidate: Candidate) =>
-  candidate.stage === 'offer'
-    ? 'Contratar'
-    : `Pasar a ${stageLabels[pipelineStages[pipelineStages.indexOf(candidate.stage) + 1]]}`
+export type CandidateActions = {
+  movingId?: string
+  onAdvance: (candidate: Candidate) => void
+  onReject: (candidate: Candidate) => void
+  onDrag: (candidate: Candidate | null) => void
+}
 
-export function CandidateCard({
-  candidate,
-  canManage,
-}: {
+type CandidateCardProps = {
   candidate: Candidate
-  canManage: boolean
-}) {
-  const advance = useAdvance()
-  const reject = useRejectCandidate()
-  const [rejecting, setRejecting] = useState(false)
-  const [reason, setReason] = useState('')
+  salaryMax: number
+  actions?: CandidateActions
+}
+
+const advanceLabel = ({ stage }: Candidate) => {
+  const next = nextStage(stage)
+  return next === 'hired' ? 'Contratar' : `Pasar a ${next && stageLabels[next].toLowerCase()}`
+}
+
+const waiting = (days: number) =>
+  days === 0 ? 'desde hoy' : `hace ${days} ${days === 1 ? 'día' : 'días'}`
+
+export function CandidateCard({ candidate, salaryMax, actions }: CandidateCardProps) {
+  const moving = actions?.movingId === candidate.id
 
   return (
-    <li className="rounded-lg bg-white p-3 text-sm shadow-sm ring-1 ring-slate-200">
-      <p className="font-medium">{candidate.fullName}</p>
-      <p className="text-xs text-slate-500">
-        {candidate.email} · {sourceLabels[candidate.source]}
-      </p>
-      <p className="mt-1 tabular-nums">Pretensión {formatMoney(candidate.expectedSalary)}</p>
-      {advance.error && <Alert>{advance.error.message}</Alert>}
-      {canManage && (
-        <div className="mt-2 flex flex-wrap gap-1">
+    <li
+      draggable={!!actions && !actions.movingId}
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', candidate.id)
+        actions?.onDrag(candidate)
+      }}
+      onDragEnd={() => actions?.onDrag(null)}
+      className={cn(
+        'rounded-2xl bg-surface p-4 transition-opacity',
+        actions && 'xl:cursor-grab',
+        moving && 'opacity-50',
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <Avatar name={candidate.fullName} />
+        <div className="min-w-0 leading-tight">
+          <p className="font-bold">{candidate.fullName}</p>
+          <p className="mt-0.5 text-sm text-muted">
+            {sourceLabels[candidate.source]}, {waiting(daysInStage(candidate))}
+          </p>
+        </div>
+      </div>
+      <div className="mt-3">
+        <SalaryGauge candidate={candidate} salaryMax={salaryMax} />
+      </div>
+      {actions && (
+        <div className="mt-3 flex gap-2">
           <Button
             variant="secondary"
-            loading={advance.isPending}
-            onClick={() => advance.mutate(candidate.id)}
+            className="flex-1 px-2"
+            loading={moving}
+            disabled={!!actions.movingId || !canAdvance(candidate, salaryMax)}
+            onClick={() => actions.onAdvance(candidate)}
           >
-            {nextLabel(candidate)}
+            {canAdvance(candidate, salaryMax) ? advanceLabel(candidate) : 'Supera el máximo'}
           </Button>
-          <Button variant="ghost" onClick={() => setRejecting(true)}>
-            Descartar
-          </Button>
+          <button
+            type="button"
+            aria-label={`Descartar a ${candidate.fullName}`}
+            className="grid size-10 shrink-0 place-items-center rounded-control text-muted hover:bg-red-50 hover:text-red-800"
+            onClick={() => actions.onReject(candidate)}
+          >
+            <X className="size-5" aria-hidden />
+          </button>
         </div>
       )}
-      <Modal
-        open={rejecting}
-        title={`Descartar a ${candidate.fullName}`}
-        onClose={() => setRejecting(false)}
-      >
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            reject.mutate({ id: candidate.id, reason }, { onSuccess: () => setRejecting(false) })
-          }}
-        >
-          <TextArea label="Motivo" value={reason} onChange={(e) => setReason(e.target.value)} />
-          {reject.error && <Alert>{reject.error.message}</Alert>}
-          <Button
-            type="submit"
-            className="self-end"
-            disabled={reason.trim().length < 3}
-            loading={reject.isPending}
-          >
-            Descartar
-          </Button>
-        </form>
-      </Modal>
     </li>
   )
 }

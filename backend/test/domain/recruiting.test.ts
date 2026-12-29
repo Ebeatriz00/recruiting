@@ -41,23 +41,23 @@ describe('candidate pipeline', () => {
 
   it('blocks offers above the approved salary', () => {
     expect(() => nextStage({ stage: 'interview', expectedSalary: 5001 }, open, 0)).toThrow(
-      /approved maximum/,
+      /máximo aprobado/,
     )
   })
 
   it('does not hire beyond the headcount or on closed requisitions', () => {
     expect(() => nextStage({ stage: 'offer', expectedSalary: 4000 }, open, 2)).toThrow(
-      /already filled/,
+      /ya están cubiertos/,
     )
     expect(() => nextStage({ stage: 'applied', expectedSalary: 4000 }, pending, 0)).toThrow(
-      /open requisitions/,
+      /no está abierta/,
     )
     expect(isFilled(open, 2)).toBe(true)
   })
 
   it('cannot move or reject candidates that left the process', () => {
-    expect(() => nextStage({ stage: 'rejected', expectedSalary: 1 }, open, 0)).toThrow(/no longer/)
-    expect(() => ensureCanReject({ stage: 'hired', expectedSalary: 1 }, 'x')).toThrow(/no longer/)
-    expect(() => ensureCanReject({ stage: 'screening', expectedSalary: 1 }, ' ')).toThrow(/reason/)
+    expect(() => nextStage({ stage: 'rejected', expectedSalary: 1 }, open, 0)).toThrow(/ya no está/)
+    expect(() => ensureCanReject({ stage: 'hired', expectedSalary: 1 }, 'x')).toThrow(/ya no está/)
+    expect(() => ensureCanReject({ stage: 'screening', expectedSalary: 1 }, ' ')).toThrow(/motivo/)
   })
 })

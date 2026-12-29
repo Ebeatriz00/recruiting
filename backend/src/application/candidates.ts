@@ -17,7 +17,7 @@ export type NewCandidate = {
   expectedSalary: number
 }
 
-const FILLED_REASON = 'The requisition was filled.'
+const FILLED_REASON = 'La vacante se cubrió.'
 
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
 
@@ -27,13 +27,13 @@ async function lockRequisition(tx: Transaction, id: string) {
     .from(requisitions)
     .where(eq(requisitions.id, id))
     .for('update')
-  if (!requisition) throw new NotFoundError('Requisition')
+  if (!requisition) throw new NotFoundError('la vacante')
   return requisition
 }
 
 async function findCandidate(tx: Transaction, id: string) {
   const candidate = await tx.query.candidates.findFirst({ where: eq(candidates.id, id) })
-  if (!candidate) throw new NotFoundError('Candidate')
+  if (!candidate) throw new NotFoundError('el postulante')
   return candidate
 }
 
